@@ -1,0 +1,20 @@
+# Отрасли для режима live: тип отрасли и тикеры. Список можно править.
+# type: default (P/E, EV/EBITDA), bank (P/E, P/B, без ND/EBITDA), sales (P/E, P/S)
+Нефть и газ:
+  type: default
+  tickers: [LKOH, ROSN, GAZP, NVTK, TATN, SNGS, SIBN]
+Банки:
+  type: bank
+  tickers: [SBER, VTBR, T, BSPB, SVCB, MBNK]
+Розничная торговля:
+  type: sales
+  tickers: [X5, MGNT, LENT, FIXR]
+Металлургия:
+  type: default
+  tickers: [GMKN, NLMK, CHMF, MAGN, PLZL, RUAL]
+Телекоммуникации:
+  type: default
+  tickers: [MTSS, RTKM]
+Электроэнергетика:
+  type: default
+  tickers: [IRAO, HYDR, FEES, MSNG, UPRO]
