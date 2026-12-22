@@ -45,14 +45,13 @@ sources:
   timeout_sec: 20          # таймаут одного HTTP-запроса
   retries: 2               # повторных попыток при сетевой ошибке или ответе 5xx/429
 llm:                       # OpenAI-совместимый API; ключ — только в переменной LLM_API_KEY (файл .env)
-  base_url: "http://srv-spugpu/generative/v1"             # например https://api.openai.com/v1
-  model: "agent_code_local"                # например gpt-4o-mini
+  base_url: ""             # например https://api.openai.com/v1
+  model: ""                # например gpt-4o-mini
   timeout_sec: 120          # ожидание ответа модели; локальным моделям на длинном запросе нужно больше 30 с
   json_mode: true          # просить ответ строго в JSON (response_format); false — если сервер его не поддерживает
   extra_body: {}           # доп. параметры запроса для конкретного сервера, например отключить рассуждения
                            # (vLLM + Qwen3): {chat_template_kwargs: {enable_thinking: false}}
   proxy: none              # none — напрямую (внутренний сервер); system — через системный прокси (внешние API);
-                           # или адрес прокси. С system запрос к srv-spugpu уходил на srv-noc-lat:8080 и зависал
   max_data_requests: 1     # сколько раз LLM-аналитик может запросить дополнительные данные за один анализ
   parallel: 4              # сколько объяснений запрашивать у модели одновременно (сервер обрабатывает параллельно)
   text_agent: false        # пересказ политики и отбор новостей через LLM (без кэша: запросы при каждом запуске)
