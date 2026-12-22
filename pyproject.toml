@@ -1,6 +1,25 @@
 [project]
-name = "divident-agent"
-version = "0.1.0"
-description = "Add your description here"
+name = "dividend-agents"
+version = "0.3.0"
+description = "Многоагентная система отбора дивидендных акций российских компаний (учебный проект)"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "pandas>=2.0",
+    "pyyaml>=6.0",
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "langgraph>=0.2",
+    "streamlit>=1.50",
+    "truststore>=0.9",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: проверки реальных источников в интернете (запуск: pytest -m live)"]
+addopts = "-m 'not live'"
+filterwarnings = ["ignore::DeprecationWarning:langsmith.*"]

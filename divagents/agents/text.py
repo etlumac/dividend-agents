@@ -1,7 +1,7 @@
 """Текстовый агент: дивидендная политика и новости о делистинге и офертах.
 
 Без LLM показывает найденную цитату о политике и заголовки новостей по ключевым словам.
-С LLM (ctx['use_llm']) кратко пересказывает политику и отсеивает нерелевантные новости.
+С LLM (ctx['use_llm'] и llm.text_agent: true в config.yaml) пересказывает политику и отсеивает новости.
 На класс акции агент не влияет: найденные новости попадают в риски.
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ def _news(c: CompanyData, use_llm: bool) -> list[str]:
 
 def run(c: CompanyData, ctx: dict) -> Verdict:
     """Сводка по политике и новостям."""
-    use_llm = ctx.get("use_llm", False)
+    use_llm = ctx.get("use_llm", False) and ctx["config"].get("llm", {}).get("text_agent", False)
     policy, news = _policy(c, use_llm), _news(c, use_llm)
     values = {"policy": policy, "news": news}
     if news:

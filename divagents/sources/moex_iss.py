@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from . import http
+from .http import SourceError
 
 BASE = "https://iss.moex.com/iss"
 BOARD = "engines/stock/markets/shares/boards/TQBR"
@@ -19,6 +20,8 @@ def _rows(block: dict) -> list[dict]:
 
 def parse_history(payload: dict) -> dict:
     """Из ответа history достаёт последнюю цену закрытия и средний оборот в млн руб."""
+    if "history" not in payload:
+        raise SourceError("MOEX ISS: в ответе нет блока history")
     rows = [r for r in _rows(payload["history"]) if r.get("VALUE")]
     if not rows:
         return {"price": None, "avg_turnover_mln": None}
@@ -38,16 +41,28 @@ def fetch_market(ticker: str, days: int = 30, pause: float = 1.0) -> dict:
 
 
 def parse_dividends(payload: dict) -> dict[int, float]:
-    """Сумма дивидендов по годам закрытия реестра. Используется для сверки со Смарт-Лабом."""
+    """Сумма дивидендов по годам закрытия реестра. Используется для сверки со Смарт-Лабом.
+
+    Одинаковые выплаты (та же дата и сумма) учитываются один раз.
+    Если в ответе нет блока dividends, это ошибка источника, а не «дивидендов не было».
+    """
+    if "dividends" not in payload:
+        raise SourceError("MOEX ISS: эндпоинт дивидендов не вернул блок dividends "
+                          f"(получены блоки: {', '.join(payload) or 'нет'})")
     out: dict[int, float] = {}
-    for r in _rows(payload.get("dividends", {"columns": [], "data": []})):
+    seen = set()
+    for r in _rows(payload["dividends"]):
         d, v = r.get("registryclosedate"), r.get("value")
-        if d and v:
+        if (d, v) in seen:
+            continue
+        seen.add((d, v))
+        if d and v is not None:
             out[int(d[:4])] = round(out.get(int(d[:4]), 0) + float(v), 4)
     return out
 
 
 def fetch_dividends(ticker: str, pause: float = 1.0) -> dict[int, float]:
-    """Дивиденды из ISS. Эндпоинт не документирован и бывает пустым, поэтому только для сверки."""
+    """Дивиденды из ISS. Эндпоинт не документирован; в декабре 2026 года вместо дивидендов он возвращает
+    описание бумаги, поэтому сейчас источник сообщает об ошибке и сверка идёт по другим источникам."""
     r = http.get(f"{BASE}/securities/{ticker}/dividends.json", pause=pause, params={"iss.meta": "off"})
     return parse_dividends(r.json())

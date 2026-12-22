@@ -6,9 +6,11 @@ from pathlib import Path
 import pandas as pd
 
 from ..config import ROOT, sector_type
-from ..models import CompanyData
+from ..models import UNITS, CompanyData
 
 SAMPLE_DIR = ROOT / "data" / "sample"
+AS_OF_YEAR = 2026          # год, на который составлены демо-данные (делает демо воспроизводимым)
+SOURCE = "Демо-данные (вымышленные компании)"
 
 
 def companies_from_frames(info: pd.DataFrame, fin: pd.DataFrame) -> list[CompanyData]:
@@ -24,6 +26,7 @@ def companies_from_frames(info: pd.DataFrame, fin: pd.DataFrame) -> list[Company
             expected_yield=_num(row.get("expected_yield")), policy_text=_text(row.get("policy_text")),
             news=[t for t in _text(row.get("news")).split(" | ") if t],
             div_check=[t for t in _text(row.get("div_check")).split(" | ") if t],
+            sources={SOURCE: "ok"},
         )
         for r in fin[fin["ticker"] == c.ticker].to_dict("records"):
             v = _num(r["value"])
@@ -33,24 +36,10 @@ def companies_from_frames(info: pd.DataFrame, fin: pd.DataFrame) -> list[Company
                 c.ltm[r["metric"]] = v
             else:
                 c.fin.setdefault(r["metric"], {})[int(r["year"])] = v
+        for m in set(c.fin) | set(c.ltm):
+            c.meta[m] = {"source": SOURCE, "unit": UNITS.get(m, ""), "period": "отчётный год / LTM", "fetched_at": ""}
         out.append(c)
     return out
-
-
-def frames_from_companies(companies: list[CompanyData]) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Обратное преобразование: нужно для сохранения собранных данных в CSV."""
-    info = pd.DataFrame([{
-        "ticker": c.ticker, "name": c.name, "sector": c.sector, "price": c.price,
-        "avg_turnover_mln": c.avg_turnover_mln, "dsi": c.dsi, "dsi_source": c.dsi_source,
-        "expected_yield": c.expected_yield, "policy_text": c.policy_text,
-        "news": " | ".join(c.news), "div_check": " | ".join(c.div_check),
-    } for c in companies])
-    rows = []
-    for c in companies:
-        rows += [{"ticker": c.ticker, "metric": m, "year": y, "value": v}
-                 for m, ys in c.fin.items() for y, v in ys.items()]
-        rows += [{"ticker": c.ticker, "metric": m, "year": "LTM", "value": v} for m, v in c.ltm.items()]
-    return info, pd.DataFrame(rows, columns=["ticker", "metric", "year", "value"])
 
 
 def _text(v) -> str:

@@ -3,7 +3,7 @@ from divagents import collector, metrics, orchestrator
 from divagents.agents import debt, dividend, efficiency, filter as flt, valuation
 from divagents.config import load_config
 from divagents.graph import run_analysis
-from divagents.models import BAD, INCOME, NA, OK, REJECT, WARN, WATCH, CompanyData
+from divagents.models import BAD, INCOME, MISSING, NA, OK, REJECT, WARN, WATCH, CompanyData
 from divagents.sources import dohod, moex_iss, news, smartlab
 
 CFG = load_config()
@@ -23,7 +23,7 @@ def make(**kw):
     return c
 
 
-CTX = {"config": CFG, "medians": {"pe": 7, "ev_ebitda": 4, "pbv": 1, "ps": 0.3, "roe": 12, "roa": 5}}
+CTX = {"config": CFG, "medians": {"pe": 7, "ev_ebitda": 4, "pbv": 1, "ps": 0.3, "roe": 12, "roa": 5}, "as_of_year": 2026}
 
 
 def test_metrics():
@@ -61,7 +61,9 @@ def test_efficiency_and_dividend():
     assert dividend.run(make(), CTX).status == OK
     assert dividend.run(make(dsi=0.5), CTX).status == WARN
     assert dividend.run(make(dsi=0.3), CTX).status == BAD
-    assert dividend.run(make(fin={"dps": {2023: 5, 2025: 7}}), CTX).status == BAD   # пропуск 2024
+    # Пропуск 2024 — это нехватка данных, а не отказ от выплаты (изменено в финальной версии, см. CHANGELOG).
+    assert dividend.run(make(fin={"dps": {2023: 5, 2025: 7}}), CTX).status == MISSING
+    assert dividend.run(make(fin={"dps": {2023: 5, 2024: 0, 2025: 7}}), CTX).status == BAD   # подтверждённый 0
 
 
 def test_valuation_and_decision():
